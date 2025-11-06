@@ -32,11 +32,46 @@ async function run() {
 
     const db = client.db('smart_db')
     const productsCollection = db.collection('products');
+    const bidsCollection = db.collection('bids');
+    const usersCollection = db.collection('users');
 
+    // users api
+    app.post('/users', async(req, res)=>{
+      const newUser = req.body;
+      const email = req.body.email;
+      const query = {email: email}
+      const existingUser = await usersCollection.findOne(query)
+      if(existingUser){
+        res.send({Message:'user already exits. do not need to insert agian'})
+      }
+      else{
+        const result = await usersCollection.insertOne(newUser);
+        res.send(result)
+      }
+    })
+
+    // Products APIs
     app.get('/products', async(req, res)=>{
-        const cursor = productsCollection.find();
+      // const projectFields = { title: 1, price_min: 1, price_max: 1, image: 1}
+      //   const cursor = productsCollection.find().sort({price_min: -1}).skip(2).limit(2).project(projectFields);
+      console.log(req.query);
+      const email = req.query.email;
+      const query = {}
+      if(email){
+        query.email = email
+      }
+
+        const cursor = productsCollection.find(query);
+
         const result = await cursor.toArray();
         res.send(result)
+    })
+
+    app.get('/recent-products', async(req, res)=>{
+      const cursor = productsCollection.find().sort({
+       created_at: -1}). limit(6);
+      const result = await cursor.toArray();
+      res.send(result)
     })
 
     app.get('/products/:id', async(req, res)=>{
@@ -71,6 +106,39 @@ async function run() {
       const id = req.params.id;
       const query = {_id: new ObjectId(id)};
       const result = await productsCollection.deleteOne(query);
+      res.send(result)
+    })
+
+    // bids related api
+    app.get('/bids', async(req, res)=>{
+      const email = req.query.email;
+      const query = {};
+      if(email){
+        query.buyer_email = email;
+      }
+
+      const cursor = bidsCollection.find(query);
+      const result = await cursor.toArray();
+      res.send(result)
+    })
+
+    app.get('/bids/:id', async(req,res)=>{
+      const id = req.params.id;
+      const query = {_id: new ObjectId(id)}
+      const result = await bidsCollection.findOne(query);
+      res.send(result);
+    })
+
+    app.post('/bids', async(req,res)=>{
+      const newBid = req.body;
+      const result = await bidsCollection.insertOne(newBid)
+      res.send(result)
+    })
+
+    app.delete('/bids/:id', async(req,res)=>{
+      const id = req.params.id;
+      const query ={_id: new ObjectId(id)}
+      const result = await bidsCollection.deleteOne(query);
       res.send(result)
     })
 
